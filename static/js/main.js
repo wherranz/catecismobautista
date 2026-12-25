@@ -36,6 +36,7 @@
             const prevLink = document.querySelector('.nav-prev');
             const nextLink = document.querySelector('.nav-next');
 
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
             if (e.key === 'ArrowLeft' && prevLink && !isInputFocused()) {
                 trackEvent('keyboard_nav', { direction: 'previous' });
                 prevLink.click();
@@ -56,51 +57,12 @@
         );
     }
 
-    // Smooth scroll for anchor links
-    function initSmoothScroll() {
-        document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
-            anchor.addEventListener('click', function (e) {
-                const targetId = this.getAttribute('href').slice(1);
-                const target = document.getElementById(targetId);
-
-                if (target) {
-                    e.preventDefault();
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start',
-                    });
-
-                    // Update URL without jumping
-                    history.pushState(null, null, '#' + targetId);
-                }
-            });
-        });
-    }
-
-    // Handle hash on page load (for group links)
+    // Open the section named in the address (links from the search page)
     function initHashHandler() {
-        if (window.location.hash) {
-            const targetId = window.location.hash.slice(1);
-            const target = document.getElementById(targetId);
-
-            if (target) {
-                // Ensure the group is expanded
-                const groupContent = target.querySelector('.group-content');
-                const groupToggle = target.querySelector('.group-toggle');
-
-                if (groupContent && groupToggle) {
-                    groupContent.classList.remove('collapsed');
-                    groupToggle.setAttribute('aria-expanded', 'true');
-                }
-
-                // Scroll after a short delay to ensure layout is complete
-                setTimeout(function () {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start',
-                    });
-                }, 100);
-            }
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target && target.tagName === 'DETAILS') {
+            target.open = true;
+            target.scrollIntoView();
         }
     }
 
@@ -114,20 +76,15 @@
 
         // Check if user already made a choice
         const consent = localStorage.getItem('cookie-consent');
-        if (consent) {
-            banner.style.display = 'none';
-            return;
-        }
+        if (consent) return;
 
         // Show banner
-        banner.style.display = 'flex';
-        banner.setAttribute('aria-hidden', 'false');
+        banner.hidden = false;
 
         // Accept button
         acceptBtn.addEventListener('click', function () {
             localStorage.setItem('cookie-consent', 'accepted');
-            banner.style.display = 'none';
-            banner.setAttribute('aria-hidden', 'true');
+            banner.hidden = true;
 
             // Load Google Analytics
             if (typeof loadGoogleAnalytics === 'function') {
@@ -138,8 +95,7 @@
         // Reject button
         rejectBtn.addEventListener('click', function () {
             localStorage.setItem('cookie-consent', 'rejected');
-            banner.style.display = 'none';
-            banner.setAttribute('aria-hidden', 'true');
+            banner.hidden = true;
         });
     }
 
@@ -147,7 +103,6 @@
     document.addEventListener('DOMContentLoaded', function () {
         initThemeToggle();
         initKeyboardNav();
-        initSmoothScroll();
         initHashHandler();
         initCookieConsent();
     });

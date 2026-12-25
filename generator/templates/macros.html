@@ -1,0 +1,19 @@
+{% macro painting(p, root, sizes, eager=False, class="") -%}
+<img {% if class %}class="{{ class }}" {% endif %}src="{{ root }}images/arte/{{ p.file }}-800.webp" srcset="{{ root }}images/arte/{{ p.file }}-800.webp 800w, {{ root }}images/arte/{{ p.file }}.webp {{ p.width }}w" sizes="{{ sizes }}" width="{{ p.width }}" height="{{ p.height }}" alt="{{ p.title }}, {{ p.author }}, {{ p.date }}" style="object-position: {{ p.focus }}"{% if eager %} fetchpriority="high"{% else %} loading="lazy" decoding="async"{% endif %}>
+{%- endmacro %}
+
+{% macro breadcrumbs(items) -%}
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+{%- for name, url in items %}
+{"@type": "ListItem", "position": {{ loop.index }}, "name": {{ name|tojson }}, "item": {{ (base_url ~ url)|tojson }}}{% if not loop.last %},{% endif %}
+{%- endfor %}
+]}
+</script>
+{%- endmacro %}
+
+{% macro question_rows(questions, root) -%}
+{% for q in questions %}
+<li><a class="row" href="{{ root }}pregunta/{{ q.number }}.html"><span class="row-number">{{ q.number }}</span><span>{{ q.question }}</span></a></li>
+{% endfor %}
+{%- endmacro %}

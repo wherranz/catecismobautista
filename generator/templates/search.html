@@ -1,37 +1,23 @@
 {% extends "base.html" %}
 
-{% block meta_description %}Buscar en el Catecismo Bautista - Encuentra preguntas, respuestas y referencias bíblicas.{% endblock %}
-
-{% block title %}Buscar - {{ title }}{% endblock %}
+{% block meta_description %}Busque en las {{ total_questions }} preguntas del Catecismo Bautista, en la exposición de Beddome y en sus referencias bíblicas.{% endblock %}
+{% block title %}Buscar en el Catecismo Bautista{% endblock %}
+{% block og_title %}Buscar en el Catecismo Bautista{% endblock %}
+{% block og_url %}{{ base_url }}/buscar.html{% endblock %}
+{% block canonical_url %}{{ base_url }}/buscar.html{% endblock %}
 
 {% block content %}
-<div class="search-page">
-    <header class="search-header">
-        <h1>Buscar en el Catecismo</h1>
-        <p>Busca en las {{ total_questions }} preguntas, respuestas y exposición de Beddome.</p>
-    </header>
-
-    <div class="search-box">
-        <input
-            type="search"
-            id="search-input"
-            placeholder="Escribe para buscar..."
-            aria-label="Buscar en el catecismo"
-            autocomplete="off"
-        >
-        <button type="button" id="clear-search" class="clear-btn" aria-label="Limpiar búsqueda">&#10005;</button>
-    </div>
-
-    <div class="search-status" id="search-status" aria-live="polite"></div>
-
-    <div class="search-results" id="search-results"></div>
-</div>
+<section class="wrap band search">
+    <h1 class="display">Buscar en el Catecismo</h1>
+    <p class="lead">En las {{ total_questions }} preguntas, la exposición de Beddome y sus versículos. También puede escribir una cita, como Romanos 8.</p>
+    <form role="search" id="search-form">
+        <input class="field" type="search" id="search-input" name="q" placeholder="Una palabra, un número o una cita" aria-label="Buscar en el catecismo" autocomplete="off">
+    </form>
+    <p class="status" id="search-status" aria-live="polite"></p>
+    <ul class="results" id="search-results" data-root="{{ root }}"></ul>
+    <button class="button button-quiet" type="button" id="search-more" hidden>Mostrar más</button>
+    <noscript><p>El buscador necesita JavaScript. Puede ver <a href="{{ root }}#indice">todas las preguntas</a> en el índice.</p></noscript>
+</section>
 {% endblock %}
 
-{% block og_url %}https://catecismobautista.org/buscar.html{% endblock %}
-{% block canonical_url %}https://catecismobautista.org/buscar.html{% endblock %}
-
-{% block scripts %}
-<script src="{{ root }}js/unified-search.js"></script>
-<script src="{{ root }}js/search.js"></script>
-{% endblock %}
+{% block scripts %}<script src="{{ root }}js/search.js"></script>{% endblock %}

@@ -1,137 +1,104 @@
 {% extends "base.html" %}
+{% import "macros.html" as m %}
 
-{% block meta_description %}El Catecismo Bautista con la Exposición Bíblica de Beddome - {{ total_questions }} preguntas y respuestas para la instrucción en la fe cristiana.{% endblock %}
-
+{% block meta_description %}Las {{ total_questions }} preguntas y respuestas del Catecismo Bautista de 1693 en español, con la exposición bíblica de Benjamin Beddome y sus versículos.{% endblock %}
 {% block title %}{{ title }}{% endblock %}
-
-{% block og_url %}https://catecismobautista.org/{% endblock %}
-{% block og_type %}website{% endblock %}
-{% block canonical_url %}https://catecismobautista.org/{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "{{ title }}",
-  "description": "{{ description }}",
-  "url": "https://catecismobautista.org/",
+  "name": {{ title|tojson }},
+  "url": "{{ base_url }}/",
   "inLanguage": "es",
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://catecismobautista.org/buscar.html?q={search_term_string}",
+    "target": "{{ base_url }}/buscar.html?q={search_term_string}",
     "query-input": "required name=search_term_string"
   }
 }
 </script>
 {% endblock %}
 
+{% block header %}{% endblock %}
+
 {% block content %}
-<div class="page-header">
-    <h1>{{ title }}</h1>
-    <p class="subtitle">{{ description }}</p>
-    <p class="stats">{{ total_questions }} preguntas con exposición bíblica</p>
-</div>
-
-<section class="source-info">
-    <div class="source-content">
-        <div class="source-image">
-            <a href="https://drive.google.com/file/d/1VByg-T7Q0gUY4p65OsWt7GShFR67az7O/view?usp=drive_link" target="_blank" rel="noopener noreferrer">
-                <img src="{{ root }}images/25-Exposicion-Catecismo_Cover-01-min-1325x2048-1.webp" alt="Portada del libro Una Exposición Bíblica del Catecismo Bautista" loading="lazy">
-            </a>
-        </div>
-        <div class="source-text">
-            <p>Este sitio web está construido a partir del libro "Una Exposición Bíblica del Catecismo Bautista a modo de Preguntas y Respuestas" publicado por <strong>© <a href="https://legadobautistaconfesional.com/" target="_blank" rel="noopener noreferrer">Editorial Legado Bautista Confesional</a></strong> (Santo Domingo – Ecuador, 2021).</p>
-            <a href="https://drive.google.com/file/d/1VByg-T7Q0gUY4p65OsWt7GShFR67az7O/view?usp=drive_link" class="download-btn" target="_blank" rel="noopener noreferrer">
-                Descarga Gratis PDF
-            </a>
+<section class="hero hero-home">
+    {{ m.painting(hero, root, "100vw", eager=True, class="hero-image") }}
+    <div class="hero-shade"></div>
+    {% include "nav.html" %}
+    <div class="wrap hero-text">
+        <h1>El Catecismo Bautista</h1>
+        <div class="hero-side">
+            <p>Las grandes preguntas de la fe, respondidas en 1693 y explicadas con la Biblia por Benjamin Beddome.</p>
+            <a class="button button-light" href="{{ root }}pregunta/1.html">Empezar a leer</a>
         </div>
     </div>
 </section>
 
-<section class="toc-section">
-    <div class="toc-header">
-        <h2>Tabla de Contenido</h2>
-        <div class="toc-search">
-            <input type="text" id="toc-filter" placeholder="Filtrar preguntas..." aria-label="Filtrar preguntas">
-        </div>
+{% set first = questions[6] %}
+<section class="wrap opening">
+    <h2 class="display">{{ first.question }}</h2>
+    <div>
+        <p class="reading">{{ first.full_answer }}</p>
+        <a class="more" href="{{ root }}pregunta/{{ first.number }}.html">Leer la pregunta {{ first.number }} con Beddome</a>
     </div>
-
-    <ol class="question-list">
-        {% for q in questions %}
-        <li class="question-item" data-number="{{ q.number }}">
-            <a href="{{ root }}pregunta/{{ q.number }}.html" class="question-link">
-                <span class="question-number">{{ q.number }}</span>
-                <span class="question-text">
-                    <span class="q-title">{{ q.question }}</span>
-                    <span class="q-answer">{{ q.full_answer }}</span>
-                </span>
-            </a>
-        </li>
-        {% endfor %}
-    </ol>
 </section>
 
+{% macro tiles(items) %}
+<ul class="tiles">
+    {% for t in items %}
+    <li>
+        <a class="tile" href="{{ root }}tema/{{ t.slug }}.html">
+            {{ m.painting(t.painting, root, "(max-width: 900px) 92vw, 46vw") }}
+            <span class="tile-title"><span class="tile-name">{{ t.name }}</span><span>Preguntas {{ t.first }} a {{ t.last }}</span></span>
+            <span class="credit">{{ t.painting.title }}. {{ t.painting.author }}, {{ t.painting.date }}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+<section id="temas" class="wrap rooms">
+    <div class="room-column">
+        <h2 class="display">{{ total_questions }} preguntas en ocho salas</h2>
+        <p class="lead">Cada tema se abre con una pintura clásica. Entre por la que quiera.</p>
+        {{ tiles(topics[:4]) }}
+    </div>
+    <div class="room-column">{{ tiles(topics[4:]) }}</div>
+</section>
+
+<section id="indice" class="pale">
+    <div class="wrap band">
+        <form action="{{ root }}buscar.html" method="get" role="search">
+            <label class="display" for="filtro">¿Qué quiere preguntar?</label>
+            <input class="field" id="filtro" name="q" type="search" placeholder="Una palabra o un número" autocomplete="off">
+        </form>
+        <p class="status" id="filtro-estado" aria-live="polite"></p>
+        <details id="indice-completo">
+            <summary>Ver las {{ total_questions }} preguntas</summary>
+            {% for t in topics %}
+            <div class="index-group">
+                <h3><a href="{{ root }}tema/{{ t.slug }}.html">{{ t.name }}</a></h3>
+                <ol class="rows">{{ m.question_rows(t.questions, root) }}</ol>
+            </div>
+            {% endfor %}
+        </details>
+    </div>
+</section>
+
+<section class="green">
+    <div class="wrap band book">
+        <a class="book-cover" href="https://drive.google.com/file/d/1VByg-T7Q0gUY4p65OsWt7GShFR67az7O/view?usp=drive_link" target="_blank" rel="noopener noreferrer">
+            <img src="{{ root }}images/25-Exposicion-Catecismo_Cover-01-min-1325x2048-1.webp" width="1325" height="2048" alt="Portada del libro Una Exposición Bíblica del Catecismo Bautista" loading="lazy">
+        </a>
+        <div>
+            <h2 class="display">El libro completo, gratis en PDF</h2>
+            <p class="lead">Este sitio se basa en «Una Exposición Bíblica del Catecismo Bautista a modo de Preguntas y Respuestas», publicado por © Editorial Legado Bautista Confesional (Santo Domingo, Ecuador, 2021).</p>
+            <a class="button button-light" href="https://drive.google.com/file/d/1VByg-T7Q0gUY4p65OsWt7GShFR67az7O/view?usp=drive_link" target="_blank" rel="noopener noreferrer">Descargar el PDF</a>
+        </div>
+    </div>
+</section>
 {% endblock %}
 
-{% block scripts %}
-<script src="{{ root }}js/unified-search.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var filter = document.getElementById('toc-filter');
-    var items = document.querySelectorAll('.question-item');
-
-    // Store original text content for restoration
-    var originalContent = [];
-    items.forEach(function(item) {
-        var titleEl = item.querySelector('.q-title');
-        var answerEl = item.querySelector('.q-answer');
-        originalContent.push({
-            title: titleEl ? titleEl.textContent : '',
-            answer: answerEl ? answerEl.textContent : ''
-        });
-    });
-
-    function debounce(func, wait) {
-        var timeout;
-        return function() {
-            var context = this, args = arguments;
-            clearTimeout(timeout);
-            timeout = setTimeout(function() { func.apply(context, args); }, wait);
-        };
-    }
-
-    var filterItems = debounce(function() {
-        var query = filter.value.trim();
-
-        items.forEach(function(item, index) {
-            var titleEl = item.querySelector('.q-title');
-            var answerEl = item.querySelector('.q-answer');
-            var original = originalContent[index];
-
-            if (query.length < 2) {
-                item.style.display = '';
-                // Restore original text (no highlighting)
-                if (titleEl) titleEl.innerHTML = UnifiedSearch.escapeHtml(original.title);
-                if (answerEl) answerEl.innerHTML = UnifiedSearch.escapeHtml(original.answer);
-                return;
-            }
-
-            var matchesTitle = UnifiedSearch.textContains(original.title, query);
-            var matchesAnswer = UnifiedSearch.textContains(original.answer, query);
-
-            if (matchesTitle || matchesAnswer) {
-                item.style.display = '';
-                // Apply highlighting
-                if (titleEl) titleEl.innerHTML = UnifiedSearch.highlightText(original.title, query);
-                if (answerEl) answerEl.innerHTML = UnifiedSearch.highlightText(original.answer, query);
-            } else {
-                item.style.display = 'none';
-            }
-        });
-    }, 150);
-
-    filter.addEventListener('input', filterItems);
-});
-</script>
-{% endblock %}
+{% block scripts %}<script src="{{ root }}js/index.js"></script>{% endblock %}

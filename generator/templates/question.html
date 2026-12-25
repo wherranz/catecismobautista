@@ -1,189 +1,107 @@
 {% extends "base.html" %}
+{% import "macros.html" as m %}
+{% set path = "/pregunta/" ~ question.number ~ ".html" %}
 
-{% block meta_description %}Pregunta {{ question.number }}: {{ question.question }} - {{ question.full_answer|truncate(150) }}{% endblock %}
-
-{% block title %}Pregunta {{ question.number }} - {{ title }}{% endblock %}
-
-{% block og_title %}Pregunta {{ question.number }}: {{ question.question }}{% endblock %}
-{% block og_description %}{{ question.full_answer|truncate(200) }}{% endblock %}
-{% block og_url %}https://catecismobautista.org/pregunta/{{ question.number }}.html{% endblock %}
+{% block meta_description %}{{ question.full_answer|shorten(155) }}{% endblock %}
+{% block title %}{{ question.question }} | {% if question.question|length < 45 %}Catecismo Bautista, pregunta {{ question.number }}{% else %}Catecismo Bautista{% endif %}{% endblock %}
+{% block og_title %}{{ question.question }}{% endblock %}
+{% block og_description %}{{ question.full_answer|shorten(200) }}{% endblock %}
 {% block og_type %}article{% endblock %}
-{% block twitter_title %}Pregunta {{ question.number }}: {{ question.question }}{% endblock %}
-{% block twitter_description %}{{ question.full_answer|truncate(200) }}{% endblock %}
-{% block canonical_url %}https://catecismobautista.org/pregunta/{{ question.number }}.html{% endblock %}
+{% block og_url %}{{ base_url }}{{ path }}{% endblock %}
+{% block og_image %}{{ base_url }}/images/og/{{ topic.painting.file }}.jpg{% endblock %}
+{% block twitter_title %}{{ question.question }}{% endblock %}
+{% block twitter_description %}{{ question.full_answer|shorten(200) }}{% endblock %}
+{% block canonical_url %}{{ base_url }}{{ path }}{% endblock %}
 
 {% block structured_data %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "{{ question.question|e }}",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "{{ question.full_answer|e }}"
-      }
-    }
-    {%- for group in question.beddome_expansion -%}
-    {%- for item in group['items'] -%}
-    ,{
-      "@type": "Question",
-      "name": "{{ item.question|e }}",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "{{ item.answer|e }}{% if item.verse %} ({{ item.reference|e }}: {{ item.verse|e }}){% endif %}"
-      }
-    }
-    {%- endfor -%}
-    {%- endfor -%}
-  ]
+  "inLanguage": "es",
+  "mainEntity": [{
+    "@type": "Question",
+    "name": {{ question.question|tojson }},
+    "acceptedAnswer": {"@type": "Answer", "text": {{ question.full_answer|tojson }}}
+  }]
 }
 </script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Inicio",
-      "item": "https://catecismobautista.org/"
-    },
-    {
-      "@type": "ListItem",
-      "position": 2,
-      "name": "Pregunta {{ question.number }}",
-      "item": "https://catecismobautista.org/pregunta/{{ question.number }}.html"
-    }
-  ]
-}
-</script>
+{{ m.breadcrumbs([("Inicio", "/"), (topic.name, "/tema/" ~ topic.slug ~ ".html"), (question.question, path)]) }}
 {% endblock %}
 
-{% block content %}
-<nav class="breadcrumb" aria-label="Navegación">
-    <a href="{{ root }}">Inicio</a>
-    <span class="breadcrumb-sep">&rsaquo;</span>
-    <span>Pregunta {{ question.number }}</span>
-</nav>
+{% block header %}{% endblock %}
 
-<article class="question-page">
-    <header class="question-header">
-        <div class="question-number-badge">{{ question.number }}</div>
-        <h1 class="main-question">{{ question.question }}</h1>
-        <div class="main-answer">
-            <strong>R:</strong> {{ question.full_answer }}
+{% block content %}
+<article>
+    <header class="hero hero-question">
+        {{ m.painting(topic.painting, root, "100vw", eager=True, class="hero-image") }}
+        <div class="hero-shade"></div>
+        {% include "nav.html" %}
+        <div class="wrap hero-text hero-stack">
+            <nav class="crumbs" aria-label="Ruta">
+                <a href="{{ root }}">Inicio</a><span aria-hidden="true">/</span><a href="{{ root }}tema/{{ topic.slug }}.html">{{ topic.name }}</a><span aria-hidden="true">/</span><span>Pregunta {{ question.number }}</span>
+            </nav>
+            <h1{% if question.question|length > 95 %} class="long"{% elif question.question|length > 48 %} class="medium"{% endif %}>{{ question.question }}</h1>
         </div>
     </header>
 
-    {% if question.beddome_expansion %}
-    <section class="beddome-section">
-        <div class="section-header">
-            <h2>Exposición de Beddome</h2>
-            <div class="expand-controls">
-                <button type="button" class="expand-btn" id="expand-all">Expandir todo</button>
-                <button type="button" class="expand-btn" id="collapse-all">Colapsar todo</button>
-            </div>
+    <section class="wrap answer">
+        <p id="respuesta"{% if question.full_answer|length > 420 %} class="long"{% endif %}>{{ question.full_answer }}</p>
+        <div class="buttons">
+            <button class="button" type="button" id="compartir">Compartir</button>
+            <button class="button button-quiet" type="button" id="copiar">Copiar el texto</button>
+            <span class="status" id="aviso" role="status"></span>
         </div>
+    </section>
 
-        {% for group in question.beddome_expansion %}
-        <div class="beddome-group" id="grupo-{{ loop.index }}">
-            <button type="button" class="group-toggle" aria-expanded="true" aria-controls="group-content-{{ loop.index }}">
-                <span class="group-title">Sección {{ loop.index }}</span>
-                <span class="toggle-icon">&#9660;</span>
-            </button>
-            <div class="group-content" id="group-content-{{ loop.index }}">
-                <dl class="subquestion-list">
+    <div class="wrap columns">
+        {% if question.beddome_expansion %}
+        <section class="exposition">
+            <div class="exposition-head">
+                <h2>La exposición de Beddome</h2>
+                {% if question.beddome_expansion|length > 1 %}<button class="text-button" type="button" id="plegar">Cerrar todas</button>{% endif %}
+            </div>
+            {% for group in question.beddome_expansion %}
+            <details class="group" id="grupo-{{ loop.index }}" open>
+                <summary>Sección {{ loop.index }}</summary>
+                <dl>
                     {% for item in group['items'] %}
-                    <div class="subquestion-item">
-                        <dt class="sub-question">{{ item.question }}</dt>
-                        <dd class="sub-answer">
-                            <span class="answer-text">{{ item.answer }}</span>
-                            {% if item.verse %}
-                            <blockquote class="scripture-verse">
-                                <p>{{ item.verse }}</p>
-                                <cite class="scripture-ref">{{ item.reference }}</cite>
-                            </blockquote>
-                            {% endif %}
+                    <div class="sub">
+                        <dt>{{ item.question }}</dt>
+                        <dd>
+                            <span class="sub-answer">{{ item.answer }}</span>
+                            {% if item.verse %}<blockquote>«{{ item.verse }}»{% if item.reference %} <cite>{{ item.reference }}</cite>{% endif %}</blockquote>{% elif item.reference %}<cite>{{ item.reference }}</cite>{% endif %}
                         </dd>
                     </div>
                     {% endfor %}
                 </dl>
-            </div>
-        </div>
-        {% endfor %}
-    </section>
-    {% endif %}
+            </details>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        <aside class="aside">
+            <h2>Siga por aquí</h2>
+            <p>Preguntas en las que Beddome acude a los mismos capítulos de la Biblia.</p>
+            <ul class="rows rows-single">{{ m.question_rows(related, root) }}</ul>
+            <a class="more" href="{{ root }}tema/{{ topic.slug }}.html">Todo sobre {{ topic.name }}</a>
+            <p class="credit">En la portada: <a href="{{ topic.painting.url }}" target="_blank" rel="noopener noreferrer">{{ topic.painting.title }}</a>. {{ topic.painting.author }}, {{ topic.painting.date }}.</p>
+        </aside>
+    </div>
 </article>
 
-<nav class="question-nav" aria-label="Navegación entre preguntas">
+<nav aria-label="Entre preguntas">
     {% if prev_question %}
-    <a href="{{ root }}pregunta/{{ prev_question.number }}.html" class="nav-prev">
-        <span class="nav-arrow">&larr;</span>
-        <span class="nav-label">
-            <span class="nav-direction">Anterior</span>
-            <span class="nav-title">{{ prev_question.number }}. {{ prev_question.question|truncate(40) }}</span>
-        </span>
-    </a>
-    {% else %}
-    <span class="nav-placeholder"></span>
+    <div class="wrap previous"><a class="nav-prev" href="{{ root }}pregunta/{{ prev_question.number }}.html"><span>Anterior, pregunta {{ prev_question.number }}</span> {{ prev_question.question }}</a></div>
     {% endif %}
-
-    <a href="{{ root }}" class="nav-home" aria-label="Volver al inicio">
-        <span class="home-icon">&#127968;</span>
-    </a>
-
     {% if next_question %}
-    <a href="{{ root }}pregunta/{{ next_question.number }}.html" class="nav-next">
-        <span class="nav-label">
-            <span class="nav-direction">Siguiente</span>
-            <span class="nav-title">{{ next_question.number }}. {{ next_question.question|truncate(40) }}</span>
-        </span>
-        <span class="nav-arrow">&rarr;</span>
+    <a class="next nav-next" href="{{ root }}pregunta/{{ next_question.number }}.html">
+        {{ m.painting(next_topic.painting, root, "100vw", class="hero-image") }}
+        <span class="hero-shade"></span>
+        <span class="wrap next-text"><span>Siguiente, pregunta {{ next_question.number }}</span><span class="next-title{% if next_question.question|length > 60 %} long{% endif %}">{{ next_question.question }}</span></span>
     </a>
-    {% else %}
-    <span class="nav-placeholder"></span>
     {% endif %}
 </nav>
 {% endblock %}
 
-{% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Group toggle functionality
-    const toggles = document.querySelectorAll('.group-toggle');
-
-    toggles.forEach(function(toggle) {
-        toggle.addEventListener('click', function() {
-            const expanded = this.getAttribute('aria-expanded') === 'true';
-            const contentId = this.getAttribute('aria-controls');
-            const content = document.getElementById(contentId);
-
-            this.setAttribute('aria-expanded', !expanded);
-            content.classList.toggle('collapsed', expanded);
-        });
-    });
-
-    // Expand all
-    document.getElementById('expand-all').addEventListener('click', function() {
-        toggles.forEach(function(toggle) {
-            toggle.setAttribute('aria-expanded', 'true');
-            const contentId = toggle.getAttribute('aria-controls');
-            document.getElementById(contentId).classList.remove('collapsed');
-        });
-    });
-
-    // Collapse all
-    document.getElementById('collapse-all').addEventListener('click', function() {
-        toggles.forEach(function(toggle) {
-            toggle.setAttribute('aria-expanded', 'false');
-            const contentId = toggle.getAttribute('aria-controls');
-            document.getElementById(contentId).classList.add('collapsed');
-        });
-    });
-});
-</script>
-{% endblock %}
+{% block scripts %}<script src="{{ root }}js/question.js"></script>{% endblock %}

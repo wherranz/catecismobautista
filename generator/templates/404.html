@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Página no encontrada | Catecismo Bautista{% endblock %}
+{% block structured_data %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="wrap band">
+    <h1 class="display">Esta página no existe</h1>
+    <p class="lead">Puede buscar la pregunta o volver al inicio.</p>
+    <div class="buttons"><a class="button" href="{{ root }}buscar.html">Buscar</a><a class="button button-quiet" href="{{ root }}">Ir al inicio</a></div>
+</section>
+{% endblock %}

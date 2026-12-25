@@ -1,209 +1,154 @@
 /**
- * El Catecismo Bautista - Search Page Functionality
- * Uses UnifiedSearch for exact accent-insensitive matching
+ * Search page: questions, answers, Beddome's exposition and Bible references
  */
-
 (function () {
     'use strict';
 
-    var searchIndex = null;
+    const PAGE = 30;
+    const input = document.getElementById('search-input');
+    const form = document.getElementById('search-form');
+    const status = document.getElementById('search-status');
+    const list = document.getElementById('search-results');
+    const more = document.getElementById('search-more');
+    const root = list.dataset.root;
 
-    // Google Analytics helper
-    function trackEvent(eventName, params) {
-        if (typeof gtag === 'function') {
-            gtag('event', eventName, params);
-        }
+    let index = null;
+    let results = [];
+    let words = [];
+    let shown = 0;
+
+    // Letter by letter, so that positions match those of the original text
+    function normalize(text) {
+        return Array.from(text || '', function (c) {
+            return c.normalize('NFD')[0].toLowerCase();
+        }).join('');
     }
 
-    // Load search index
-    function loadSearchIndex() {
-        fetch('data/search-index.json')
-            .then(function (response) {
-                return response.json();
-            })
-            .then(function (data) {
-                searchIndex = data;
-                showStatus('Listo para buscar.');
-
-                // Check for URL query parameter
-                var urlParams = new URLSearchParams(window.location.search);
-                var queryParam = urlParams.get('q');
-                if (queryParam) {
-                    var input = document.getElementById('search-input');
-                    if (input) {
-                        input.value = queryParam;
-                        performSearch(queryParam);
-                    }
-                }
-            })
-            .catch(function (error) {
-                console.error('Error loading search index:', error);
-                showStatus('Error al cargar el indice de busqueda.');
-            });
-    }
-
-    // Perform search
-    function performSearch(query) {
-        if (!searchIndex) {
-            showStatus('Cargando...');
-            return;
-        }
-
-        query = query.trim();
-
-        if (query.length < 2) {
-            clearResults();
-            showStatus('Escribe al menos 2 caracteres.');
-            return;
-        }
-
-        // Check if UnifiedSearch is available
-        if (typeof UnifiedSearch === 'undefined') {
-            showStatus('Error: modulo de busqueda no disponible.');
-            return;
-        }
-
-        var results = UnifiedSearch.search(searchIndex, query, 50);
-
-        if (results.length === 0) {
-            clearResults();
-            showStatus(
-                'No se encontraron resultados para "' + UnifiedSearch.escapeHtml(query) + '".'
-            );
-            return;
-        }
-
-        showStatus(results.length + ' resultado(s) encontrado(s).');
-        displayResults(results, query);
-
-        // Track search
-        trackEvent('search', {
-            search_term: query,
-            results_count: results.length,
-        });
-    }
-
-    // Display search results
-    function displayResults(results, query) {
-        var container = document.getElementById('search-results');
-        if (!container) return;
-
-        var html = '';
-        for (var i = 0; i < results.length; i++) {
-            var result = results[i];
-            var item = result.item;
-            var typeLabel =
-                item.type === 'question' ? 'Pregunta principal' : 'Exposicion de Beddome';
-
-            html += '<div class="search-result">';
-            html +=
-                '<a href="' +
-                item.url +
-                '" data-result-index="' +
-                i +
-                '" data-question="' +
-                item.number +
-                '">';
-            html += '<div class="search-result-header">';
-            html += '<span class="result-number">Pregunta ' + item.number + '</span>';
-            html += '<span class="result-type">' + typeLabel + '</span>';
-            html += '</div>';
-            html +=
-                '<div class="result-question">' +
-                UnifiedSearch.highlightText(item.question, query) +
-                '</div>';
-            html +=
-                '<div class="result-answer">' +
-                UnifiedSearch.highlightText(item.answer, query) +
-                '</div>';
-
-            if (item.verse) {
-                html +=
-                    '<div class="result-verse"><em>' +
-                    UnifiedSearch.highlightText(item.verse, query) +
-                    '</em> - ';
-                html += UnifiedSearch.highlightText(item.reference, query) + '</div>';
+    function highlight(element, text) {
+        const chars = Array.from(text || '');
+        const plain = normalize(text);
+        const marked = new Array(chars.length).fill(false);
+        words.forEach(function (word) {
+            let at = plain.indexOf(word);
+            while (at !== -1) {
+                marked.fill(true, at, at + word.length);
+                at = plain.indexOf(word, at + word.length);
             }
-
-            html += '</a>';
-            html += '</div>';
+        });
+        let i = 0;
+        while (i < chars.length) {
+            let j = i;
+            while (j < chars.length && marked[j] === marked[i]) j++;
+            const piece = chars.slice(i, j).join('');
+            if (marked[i]) {
+                const mark = document.createElement('mark');
+                mark.textContent = piece;
+                element.append(mark);
+            } else {
+                element.append(piece);
+            }
+            i = j;
         }
+    }
 
-        container.innerHTML = html;
+    function render() {
+        results.slice(shown, shown + PAGE).forEach(function (entry) {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            const number = document.createElement('b');
+            const body = document.createElement('span');
+            const title = document.createElement('strong');
+            const detail = document.createElement('span');
 
-        // Track result clicks
-        var links = container.querySelectorAll('a[data-result-index]');
-        for (var j = 0; j < links.length; j++) {
-            links[j].addEventListener('click', function () {
-                trackEvent('search_result_click', {
-                    search_term: query,
-                    result_position: parseInt(this.dataset.resultIndex) + 1,
-                    question_number: parseInt(this.dataset.question),
+            link.href = root + entry.url;
+            number.textContent = entry.number;
+            highlight(title, entry.question);
+            let text = entry.answer;
+            if (entry.verse) text += ' «' + entry.verse + '»';
+            if (entry.reference) text += ' ' + entry.reference;
+            highlight(detail, text);
+
+            body.append(title, detail);
+            link.append(number, body);
+            item.append(link);
+            list.append(item);
+        });
+        shown += PAGE;
+        more.hidden = shown >= results.length;
+    }
+
+    function search() {
+        const query = input.value.trim();
+        history.replaceState(null, '', query ? '?q=' + encodeURIComponent(query) : location.pathname);
+        list.textContent = '';
+        more.hidden = true;
+        shown = 0;
+        if (!index) return;
+
+        const plain = normalize(query);
+        if (/^\d+$/.test(plain)) {
+            words = [];
+            results = index.filter(function (e) {
+                return e.type === 'question' && String(e.number) === plain;
+            });
+        } else if (plain.length < 2) {
+            status.textContent = '';
+            return;
+        } else if (/\d/.test(plain)) {
+            // A Bible reference: "Romanos 8" must not find "Romanos 80"
+            words = [plain];
+            results = index.filter(function (e) {
+                const at = e.ref.indexOf(plain);
+                return at === 0 && !/\d/.test(e.ref[plain.length] || '');
+            });
+        } else {
+            words = plain.split(/\s+/);
+            results = index.filter(function (e) {
+                return words.every(function (w) {
+                    return e.text.includes(w);
                 });
             });
         }
+        // The catechism's own questions go first
+        results.sort(function (a, b) {
+            return (a.type === 'beddome') - (b.type === 'beddome');
+        });
+        status.textContent =
+            results.length === 0
+                ? 'Sin resultados. Pruebe con otra palabra.'
+                : results.length + (results.length === 1 ? ' resultado' : ' resultados');
+        render();
     }
 
-    // Clear results
-    function clearResults() {
-        var container = document.getElementById('search-results');
-        if (container) {
-            container.innerHTML = '';
-        }
-    }
+    let timer;
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(search, 180);
+    });
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearTimeout(timer);
+        search();
+    });
+    more.addEventListener('click', render);
 
-    // Show status message
-    function showStatus(message) {
-        var status = document.getElementById('search-status');
-        if (status) {
-            status.textContent = message;
-        }
-    }
+    input.value = new URLSearchParams(location.search).get('q') || '';
+    status.textContent = input.value ? 'Buscando…' : '';
 
-    // Debounce function
-    function debounce(func, wait) {
-        var timeout;
-        return function () {
-            var context = this;
-            var args = arguments;
-            clearTimeout(timeout);
-            timeout = setTimeout(function () {
-                func.apply(context, args);
-            }, wait);
-        };
-    }
-
-    // Initialize search
-    function initSearch() {
-        var input = document.getElementById('search-input');
-        var clearBtn = document.getElementById('clear-search');
-
-        if (!input) return;
-
-        // Load index
-        loadSearchIndex();
-
-        // Search on input
-        var debouncedSearch = debounce(function () {
-            performSearch(input.value);
-        }, 200);
-
-        input.addEventListener('input', debouncedSearch);
-
-        // Clear button
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function () {
-                input.value = '';
-                clearResults();
-                showStatus('');
-                input.focus();
+    fetch(root + 'data/search-index.json')
+        .then(function (response) {
+            if (!response.ok) throw new Error(response.status);
+            return response.json();
+        })
+        .then(function (data) {
+            data.forEach(function (e) {
+                e.ref = normalize(e.reference);
+                e.text = normalize([e.question, e.answer, e.verse, e.reference].join(' '));
             });
-        }
-
-        // Focus input on page load
-        input.focus();
-    }
-
-    // Initialize on DOM ready
-    document.addEventListener('DOMContentLoaded', initSearch);
+            index = data;
+            search();
+        })
+        .catch(function () {
+            status.textContent = 'No se pudo cargar el buscador. Recargue la página.';
+        });
 })();

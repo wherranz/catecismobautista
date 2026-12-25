@@ -10,8 +10,8 @@
     <meta property="og:title" content="{% block og_title %}{{ title }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}El Catecismo Bautista con la Exposición Bíblica de Beddome - 114 preguntas y respuestas para la instrucción en la fe cristiana.{% endblock %}">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
-    <meta property="og:url" content="{% block og_url %}https://catecismobautista.org/{% endblock %}">
-    <meta property="og:image" content="https://catecismobautista.org/images/og-image.png">
+    <meta property="og:url" content="{% block og_url %}{{ base_url }}/{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}{{ base_url }}/images/og/crepusculo.jpg{% endblock %}">
     <meta property="og:locale" content="es_ES">
     <meta property="og:site_name" content="El Catecismo Bautista">
 
@@ -19,10 +19,10 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{% block twitter_title %}{{ title }}{% endblock %}">
     <meta name="twitter:description" content="{% block twitter_description %}El Catecismo Bautista con la Exposición Bíblica de Beddome{% endblock %}">
-    <meta name="twitter:image" content="https://catecismobautista.org/images/og-image.png">
+    <meta name="twitter:image" content="{{ self.og_image() }}">
 
     <!-- Canonical URL -->
-    <link rel="canonical" href="{% block canonical_url %}https://catecismobautista.org/{% endblock %}">
+    <link rel="canonical" href="{% block canonical_url %}{{ base_url }}/{% endblock %}">
 
     <!-- JSON-LD Structured Data -->
     {% block structured_data %}{% endblock %}
@@ -50,59 +50,51 @@
         }
     </script>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Libre+Caslon+Display&family=Libre+Caslon+Text&display=swap">
     <link rel="stylesheet" href="{{ root }}css/styles.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128214;</text></svg>">
+    <link rel="icon" href="{{ root }}images/icono.svg" type="image/svg+xml">
     <script>
         // Prevent flash of wrong theme
         (function() {
             const theme = localStorage.getItem('theme') ||
                 (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
             document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.classList.add('js');
         })();
     </script>
 </head>
 <body>
-    <header class="site-header">
-        <nav class="nav-container">
-            <a href="{{ root }}" class="site-logo">
-                <span class="logo-icon">&#128214;</span>
-                <span class="logo-text">Catecismo Bautista</span>
-            </a>
-            <div class="nav-links">
-                <a href="{{ root }}" class="nav-link">Inicio</a>
-                <a href="{{ root }}buscar.html" class="nav-link">Buscar</a>
-                <a href="{{ root }}estadisticas.html" class="nav-link">Estadisticas</a>
-                <button id="theme-toggle" class="theme-toggle" aria-label="Cambiar tema">
-                    <span class="theme-icon-light">&#9728;</span>
-                    <span class="theme-icon-dark">&#9790;</span>
-                </button>
-            </div>
-        </nav>
-    </header>
+    <a class="skip" href="#contenido">Ir al contenido</a>
+    {% block header %}
+    {% include "nav.html" %}
+    {% endblock %}
 
-    <main class="main-content">
+    <main id="contenido">
         {% block content %}{% endblock %}
     </main>
 
     <footer class="site-footer">
-        <div class="footer-content">
-            <p>El Catecismo Bautista (1693) con la Exposición de Benjamin Beddome (1717-1795)</p>
+        <div class="wrap footer-grid">
+            <p>El Catecismo Bautista (1693) con la exposición de Benjamin Beddome (1717-1795). Texto publicado por <a href="https://legadobautistaconfesional.com/" target="_blank" rel="noopener noreferrer">Editorial Legado Bautista Confesional</a>.</p>
+            <p>Pinturas de <a href="https://www.clevelandart.org/open-access" target="_blank" rel="noopener noreferrer">The Cleveland Museum of Art</a>, cedidas al dominio público (CC0).</p>
             <p class="footer-links">
-                <a href="{{ root }}">Inicio</a> &middot;
-                <a href="{{ root }}buscar.html">Buscar</a> &middot;
-                <a href="{{ root }}estadisticas.html">Estadisticas</a> &middot;
+                <a href="{{ root }}">Inicio</a>
+                <a href="{{ root }}buscar.html">Buscar</a>
+                <a href="{{ root }}estadisticas.html">Estadísticas</a>
                 <a href="https://github.com/legadobautistaconfesional/CatecismoBautista" target="_blank" rel="noopener">GitHub</a>
             </p>
         </div>
     </footer>
 
     <!-- Cookie Consent Banner -->
-    <div id="cookie-consent" class="cookie-consent" role="dialog" aria-labelledby="cookie-title" aria-hidden="true">
+    <div id="cookie-consent" class="cookie-consent" hidden role="dialog" aria-labelledby="cookie-title">
         <div class="cookie-content">
-            <p id="cookie-title">Este sitio usa cookies de Google Analytics para mejorar tu experiencia.</p>
+            <p id="cookie-title">Este sitio usa cookies de Google Analytics para saber qué páginas se leen.</p>
             <div class="cookie-buttons">
-                <button id="cookie-accept" class="cookie-btn cookie-btn-accept">Aceptar</button>
-                <button id="cookie-reject" class="cookie-btn cookie-btn-reject">Rechazar</button>
+                <button id="cookie-accept" class="button">Aceptar</button>
+                <button id="cookie-reject" class="button button-quiet">Rechazar</button>
             </div>
         </div>
     </div>

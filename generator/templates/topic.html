@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% set path = "/tema/" ~ topic.slug ~ ".html" %}
+{% set summary = topic.name ~ " en el Catecismo Bautista: preguntas " ~ topic.first ~ " a " ~ topic.last ~ " con sus respuestas y la exposición bíblica de Benjamin Beddome." %}
+
+{% block meta_description %}{{ summary }}{% endblock %}
+{% block title %}{{ topic.name }}: preguntas {{ topic.first }} a {{ topic.last }} | Catecismo Bautista{% endblock %}
+{% block og_title %}{{ topic.name }} | Catecismo Bautista{% endblock %}
+{% block og_description %}{{ summary }}{% endblock %}
+{% block og_url %}{{ base_url }}{{ path }}{% endblock %}
+{% block og_image %}{{ base_url }}/images/og/{{ topic.painting.file }}.jpg{% endblock %}
+{% block twitter_title %}{{ topic.name }} | Catecismo Bautista{% endblock %}
+{% block twitter_description %}{{ summary }}{% endblock %}
+{% block canonical_url %}{{ base_url }}{{ path }}{% endblock %}
+{% block structured_data %}{{ m.breadcrumbs([("Inicio", "/"), (topic.name, path)]) }}{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<header class="hero hero-question">
+    {{ m.painting(topic.painting, root, "100vw", eager=True, class="hero-image") }}
+    <div class="hero-shade"></div>
+    {% include "nav.html" %}
+    <div class="wrap hero-text hero-stack">
+        <nav class="crumbs" aria-label="Ruta"><a href="{{ root }}">Inicio</a><span aria-hidden="true">/</span><span>Preguntas {{ topic.first }} a {{ topic.last }}</span></nav>
+        <h1>{{ topic.name }}</h1>
+    </div>
+</header>
+
+<section class="wrap band">
+    <ol class="answers">
+        {% for q in topic.questions %}
+        <li>
+            <a href="{{ root }}pregunta/{{ q.number }}.html">
+                <span class="row-number">{{ q.number }}</span>
+                <h2>{{ q.question }}</h2>
+                <p>{{ q.full_answer }}</p>
+            </a>
+        </li>
+        {% endfor %}
+    </ol>
+    <p class="credit">En la portada: <a href="{{ topic.painting.url }}" target="_blank" rel="noopener noreferrer">{{ topic.painting.title }}</a>. {{ topic.painting.author }}, {{ topic.painting.date }}.</p>
+</section>
+
+<a class="next" href="{{ root }}tema/{{ next_topic.slug }}.html">
+    {{ m.painting(next_topic.painting, root, "100vw", class="hero-image") }}
+    <span class="hero-shade"></span>
+    <span class="wrap next-text"><span>Otra sala, preguntas {{ next_topic.first }} a {{ next_topic.last }}</span><span class="next-title">{{ next_topic.name }}</span></span>
+</a>
+{% endblock %}

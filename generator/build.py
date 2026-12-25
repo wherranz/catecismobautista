@@ -10,6 +10,11 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
 
+from generator.cleanup import clean_catechism
+from generator.topics import PAINTINGS, TOPICS
+
+BASE_URL = "https://catecismobautista.org"
+
 # Spanish stopwords for term frequency analysis
 SPANISH_STOPWORDS = {
     "el",
@@ -146,6 +151,15 @@ SPANISH_STOPWORDS = {
     "nuestra",
     "nuestros",
     "nuestras",
+    "deberia",
+    "deberian",
+    "deberiamos",
+    "debemos",
+    "gran",
+    "algun",
+    "alguna",
+    "algunos",
+    "algunas",
 }
 
 # Bible books categorization
@@ -224,9 +238,65 @@ NEW_TESTAMENT_BOOKS = [
 
 
 def load_catechism_data(data_path: Path) -> dict:
-    """Load and return the catechism JSON data."""
+    """Load the catechism JSON data and repair known conversion glitches."""
     with open(data_path, encoding="utf-8") as f:
-        return json.load(f)
+        return clean_catechism(json.load(f))
+
+
+def chapter_of(reference: str) -> str | None:
+    """Return the book and chapter of a reference ("Romanos 8:33" -> "Romanos 8")."""
+    match = re.match(r"^(.+? \d+):", reference or "")
+    return match[1] if match else None
+
+
+def build_related(questions: list[dict], limit: int = 5) -> dict[int, list[dict]]:
+    """Relate questions through the Bible chapters that Beddome cites in both.
+
+    A chapter cited by few questions weighs more than one cited everywhere.
+    """
+    chapters = {
+        q["number"]: {
+            c
+            for g in q.get("beddome_expansion", [])
+            for i in g.get("items", [])
+            if (c := chapter_of(i.get("reference", "")))
+        }
+        for q in questions
+    }
+    usage = Counter(c for cs in chapters.values() for c in cs)
+    related = {}
+    for q in questions:
+        number = q["number"]
+        scores = []
+        for other in questions:
+            shared = chapters[number] & chapters[other["number"]]
+            # The previous and next questions already have their own links
+            if abs(other["number"] - number) <= 1 or not shared:
+                continue
+            scores.append((-sum(1 / usage[c] for c in shared), other["number"], other))
+        related[number] = [o for _, _, o in sorted(scores, key=lambda x: x[:2])[:limit]]
+    return related
+
+
+def build_topics(questions: list[dict]) -> list[dict]:
+    """Attach to every topic its questions and its painting."""
+    return [
+        {
+            **t,
+            "painting": PAINTINGS[t["painting"]],
+            "questions": [
+                q for q in questions if t["first"] <= q["number"] <= t["last"]
+            ],
+        }
+        for t in TOPICS
+    ]
+
+
+def shorten(text: str, length: int) -> str:
+    """Cut a text at a word boundary, for meta descriptions."""
+    if len(text) <= length:
+        return text
+    return text[: length - 1].rsplit(" ", 1)[0].rstrip(",;:—") + "…"
 
 
 def build_search_index(data: dict) -> list[dict]:
@@ -269,6 +339,8 @@ def setup_jinja_env(templates_path: Path) -> Environment:
     # Relative path to the site root, so the site works both on a custom domain
     # and under a subpath (e.g. usuario.github.io/catecismobautista/).
     env.globals["root"] = "./"
+    env.globals["base_url"] = BASE_URL
+    env.filters["shorten"] = shorten
     return env
 
 
@@ -301,9 +373,7 @@ def copy_static_files(static_path: Path, output_path: Path) -> None:
         shutil.copytree(images_src, images_dst)
 
 
-def generate_sitemap(
-    data: dict, output_path: Path, base_url: str = "https://catecismobautista.org"
-) -> None:
+def generate_sitemap(data: dict, output_path: Path, base_url: str = BASE_URL) -> None:
     """Generate sitemap.xml for SEO."""
     today = datetime.now().strftime("%Y-%m-%d")
 
@@ -339,6 +409,17 @@ def generate_sitemap(
         }
     )
 
+    # Topic pages
+    for topic in TOPICS:
+        urls.append(
+            {
+                "loc": f"{base_url}/tema/{topic['slug']}.html",
+                "lastmod": today,
+                "changefreq": "monthly",
+                "priority": "0.9",
+            }
+        )
+
     # Question pages
     for q in data["questions"]:
         urls.append(
@@ -366,9 +447,7 @@ def generate_sitemap(
         f.write(xml_content)
 
 
-def generate_robots_txt(
-    output_path: Path, base_url: str = "https://catecismobautista.org"
-) -> None:
+def generate_robots_txt(output_path: Path, base_url: str = BASE_URL) -> None:
     """Generate robots.txt for SEO."""
     content = f"""User-agent: *
 Allow: /
@@ -403,19 +482,10 @@ def categorize_book(book_name: str) -> str | None:
     if not book_name:
         return None
     normalized = normalize_text(book_name)
-
-    for ot_book in OLD_TESTAMENT_BOOKS:
-        if normalized == ot_book or normalized.startswith(
-            ot_book.split()[0] if " " in ot_book else ot_book[:4]
-        ):
-            return "old_testament"
-
-    for nt_book in NEW_TESTAMENT_BOOKS:
-        if normalized == nt_book or normalized.startswith(
-            nt_book.split()[0] if " " in nt_book else nt_book[:4]
-        ):
-            return "new_testament"
-
+    if normalized in OLD_TESTAMENT_BOOKS:
+        return "old_testament"
+    if normalized in NEW_TESTAMENT_BOOKS:
+        return "new_testament"
     return None
 
 
@@ -426,7 +496,6 @@ def build_statistics(data: dict) -> dict:
         "top_references": [],
         "questions_by_subquestion_count": [],
         "term_frequency": [],
-        "word_cloud_data": [],
         "book_coverage": {"old_testament": {}, "new_testament": {}},
         "question_complexity": [],
         "scripture_concordance": {},
@@ -435,6 +504,7 @@ def build_statistics(data: dict) -> dict:
     # Counters
     reference_counter = Counter()
     term_counter = Counter()
+    spellings = {}
     book_counter = Counter()
 
     total_subquestions = 0
@@ -477,7 +547,7 @@ def build_statistics(data: dict) -> dict:
                     stats["scripture_concordance"][ref].append(
                         {
                             "question": q["number"],
-                            "subquestion": item.get("question", "")[:80],
+                            "subquestion": item.get("question", ""),
                         }
                     )
 
@@ -508,6 +578,7 @@ def build_statistics(data: dict) -> dict:
                     normalized = normalize_text(word)
                     if normalized not in SPANISH_STOPWORDS and len(normalized) >= 4:
                         term_counter[normalized] += 1
+                        spellings.setdefault(normalized, Counter())[word] += 1
 
     # Summary
     stats["summary"] = {
@@ -533,19 +604,12 @@ def build_statistics(data: dict) -> dict:
 
     # Term frequency (top 50)
     stats["term_frequency"] = [
-        {"term": term, "count": count} for term, count in term_counter.most_common(50)
+        {"term": spellings[term].most_common(1)[0][0], "count": count}
+        for term, count in term_counter.most_common(50)
     ]
 
-    # Word cloud data (scaled for visualization)
-    if term_counter:
-        max_count = max(c for _, c in term_counter.most_common(1))
-        stats["word_cloud_data"] = [
-            [term, int((count / max_count) * 100) + 10]
-            for term, count in term_counter.most_common(100)
-        ]
-
-    # Book coverage
-    for book, count in book_counter.items():
+    # Book coverage, most cited first
+    for book, count in book_counter.most_common():
         testament = categorize_book(book)
         if testament == "old_testament":
             stats["book_coverage"]["old_testament"][book] = count
@@ -597,10 +661,12 @@ def build_site(
     # Generate homepage
     print("Generating homepage...")
     index_template = env.get_template("index.html")
+    topics = build_topics(data["questions"])
     index_html = index_template.render(
         title=data["title"],
-        description=data["description"],
         questions=data["questions"],
+        topics=topics,
+        hero=PAINTINGS["crepusculo"],
         total_questions=data["total_questions"],
     )
     with open(output_path / "index.html", "w", encoding="utf-8") as f:
@@ -613,6 +679,8 @@ def build_site(
     questions_dir.mkdir(exist_ok=True)
 
     questions = data["questions"]
+    related = build_related(questions)
+    topic_of = {q["number"]: t for t in topics for q in t["questions"]}
     for i, q in enumerate(questions):
         prev_q = questions[i - 1] if i > 0 else None
         next_q = questions[i + 1] if i < len(questions) - 1 else None
@@ -623,10 +691,32 @@ def build_site(
             question=q,
             prev_question=prev_q,
             next_question=next_q,
+            topic=topic_of[q["number"]],
+            next_topic=topic_of[next_q["number"]] if next_q else None,
+            related=related[q["number"]],
             total_questions=data["total_questions"],
         )
         with open(questions_dir / f"{q['number']}.html", "w", encoding="utf-8") as f:
             f.write(question_html)
+
+    # Generate topic pages
+    print("Generating topic pages...")
+    topic_template = env.get_template("topic.html")
+    topics_dir = output_path / "tema"
+    topics_dir.mkdir(exist_ok=True)
+    for i, topic in enumerate(topics):
+        topic_html = topic_template.render(
+            root="../",
+            title=data["title"],
+            topic=topic,
+            next_topic=topics[(i + 1) % len(topics)],
+        )
+        with open(topics_dir / f"{topic['slug']}.html", "w", encoding="utf-8") as f:
+            f.write(topic_html)
+
+    # Generate 404 page (absolute root: it is served at any depth)
+    with open(output_path / "404.html", "w", encoding="utf-8") as f:
+        f.write(env.get_template("404.html").render(root="/", title=data["title"]))
 
     # Generate search page
     print("Generating search page...")
