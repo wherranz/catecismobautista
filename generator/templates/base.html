@@ -27,9 +27,10 @@
     <!-- JSON-LD Structured Data -->
     {% block structured_data %}{% endblock %}
 
+    {% if analytics_id %}
     <!-- Google Analytics 4 - Only loaded after consent -->
     <script>
-        window.GA_MEASUREMENT_ID = 'G-JB1DW6XKJ9';
+        window.GA_MEASUREMENT_ID = {{ analytics_id|tojson }};
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
 
@@ -49,6 +50,7 @@
             loadGoogleAnalytics();
         }
     </script>
+    {% endif %}
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -88,6 +90,7 @@
         </div>
     </footer>
 
+    {% if analytics_id %}
     <!-- Cookie Consent Banner -->
     <div id="cookie-consent" class="cookie-consent" hidden role="dialog" aria-labelledby="cookie-title">
         <div class="cookie-content">
@@ -98,6 +101,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
     <script src="{{ root }}js/main.js"></script>
     {% block scripts %}{% endblock %}

@@ -2,6 +2,7 @@
 """Static site generator for El Catecismo Bautista con Beddome."""
 
 import json
+import os
 import re
 import shutil
 from collections import Counter
@@ -14,6 +15,9 @@ from generator.cleanup import clean_catechism
 from generator.topics import PAINTINGS, TOPICS
 
 BASE_URL = "https://catecismobautista.org"
+
+# Google Analytics measurement ID; without one there is no tracking or banner
+ANALYTICS_ID = os.environ.get("ANALYTICS_ID", "")
 
 # Spanish stopwords for term frequency analysis
 SPANISH_STOPWORDS = {
@@ -340,6 +344,7 @@ def setup_jinja_env(templates_path: Path) -> Environment:
     # and under a subpath (e.g. usuario.github.io/catecismobautista/).
     env.globals["root"] = "./"
     env.globals["base_url"] = BASE_URL
+    env.globals["analytics_id"] = ANALYTICS_ID
     env.filters["shorten"] = shorten
     return env
 
@@ -371,6 +376,11 @@ def copy_static_files(static_path: Path, output_path: Path) -> None:
         if images_dst.exists():
             shutil.rmtree(images_dst)
         shutil.copytree(images_src, images_dst)
+
+    # Copy the Cloudflare settings (/_redirects, /_headers, /.assetsignore)
+    for item in static_path.iterdir():
+        if item.is_file() and item.name in {"_redirects", "_headers", ".assetsignore"}:
+            shutil.copy2(item, static_output / item.name)
 
 
 def generate_sitemap(data: dict, output_path: Path, base_url: str = BASE_URL) -> None:

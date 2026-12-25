@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "catecismobautista",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "catecismobautista.org", "custom_domain": true },
+    { "pattern": "www.catecismobautista.org", "custom_domain": true }
+  ],
+  // "none" conserva las URL con .html; la portada la resuelve static/_redirects
+  "assets": {
+    "directory": "./docs",
+    "html_handling": "none",
+    "not_found_handling": "404-page"
+  }
+}
