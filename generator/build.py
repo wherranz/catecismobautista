@@ -241,7 +241,7 @@ def build_search_index(data: dict) -> list[dict]:
                 "type": "question",
                 "question": q["question"],
                 "answer": q["full_answer"],
-                "url": f"/pregunta/{q['number']}.html",
+                "url": f"pregunta/{q['number']}.html",
             }
         )
 
@@ -256,7 +256,7 @@ def build_search_index(data: dict) -> list[dict]:
                         "answer": item.get("answer", ""),
                         "verse": item.get("verse", ""),
                         "reference": item.get("reference", ""),
-                        "url": f"/pregunta/{q['number']}.html#grupo-{group_idx + 1}",
+                        "url": f"pregunta/{q['number']}.html#grupo-{group_idx + 1}",
                     }
                 )
 
@@ -266,6 +266,9 @@ def build_search_index(data: dict) -> list[dict]:
 def setup_jinja_env(templates_path: Path) -> Environment:
     """Set up and return Jinja2 environment."""
     env = Environment(loader=FileSystemLoader(templates_path), autoescape=True)
+    # Relative path to the site root, so the site works both on a custom domain
+    # and under a subpath (e.g. usuario.github.io/catecismobautista/).
+    env.globals["root"] = "./"
     return env
 
 
@@ -615,6 +618,7 @@ def build_site(
         next_q = questions[i + 1] if i < len(questions) - 1 else None
 
         question_html = question_template.render(
+            root="../",
             title=data["title"],
             question=q,
             prev_question=prev_q,

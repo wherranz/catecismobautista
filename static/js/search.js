@@ -17,7 +17,7 @@
 
     // Load search index
     function loadSearchIndex() {
-        fetch('/data/search-index.json')
+        fetch('data/search-index.json')
             .then(function (response) {
                 return response.json();
             })

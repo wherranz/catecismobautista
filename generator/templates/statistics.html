@@ -58,7 +58,7 @@
         <ol class="complexity-list">
             {% for q in statistics.questions_by_subquestion_count[:10] %}
             <li>
-                <a href="/pregunta/{{ q.number }}.html">
+                <a href="{{ root }}pregunta/{{ q.number }}.html">
                     <span class="q-number">{{ q.number }}.</span>
                     {{ q.question|truncate(60) }}
                 </a>
@@ -114,7 +114,7 @@
                 <ul>
                     {% for cite in statistics.scripture_concordance[ref.reference][:5] %}
                     <li>
-                        <a href="/pregunta/{{ cite.question }}.html">Pregunta {{ cite.question }}</a>:
+                        <a href="{{ root }}pregunta/{{ cite.question }}.html">Pregunta {{ cite.question }}</a>:
                         {{ cite.subquestion }}...
                     </li>
                     {% endfor %}
@@ -136,5 +136,5 @@
     // Pass data to JavaScript
     window.STATS_DATA = {{ statistics|tojson }};
 </script>
-<script src="/js/statistics.js"></script>
+<script src="{{ root }}js/statistics.js"></script>
 {% endblock %}

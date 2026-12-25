@@ -65,7 +65,7 @@
 
 {% block content %}
 <nav class="breadcrumb" aria-label="Navegación">
-    <a href="/">Inicio</a>
+    <a href="{{ root }}">Inicio</a>
     <span class="breadcrumb-sep">&rsaquo;</span>
     <span>Pregunta {{ question.number }}</span>
 </nav>
@@ -121,7 +121,7 @@
 
 <nav class="question-nav" aria-label="Navegación entre preguntas">
     {% if prev_question %}
-    <a href="/pregunta/{{ prev_question.number }}.html" class="nav-prev">
+    <a href="{{ root }}pregunta/{{ prev_question.number }}.html" class="nav-prev">
         <span class="nav-arrow">&larr;</span>
         <span class="nav-label">
             <span class="nav-direction">Anterior</span>
@@ -132,12 +132,12 @@
     <span class="nav-placeholder"></span>
     {% endif %}
 
-    <a href="/" class="nav-home" aria-label="Volver al inicio">
+    <a href="{{ root }}" class="nav-home" aria-label="Volver al inicio">
         <span class="home-icon">&#127968;</span>
     </a>
 
     {% if next_question %}
-    <a href="/pregunta/{{ next_question.number }}.html" class="nav-next">
+    <a href="{{ root }}pregunta/{{ next_question.number }}.html" class="nav-next">
         <span class="nav-label">
             <span class="nav-direction">Siguiente</span>
             <span class="nav-title">{{ next_question.number }}. {{ next_question.question|truncate(40) }}</span>

@@ -37,7 +37,7 @@
     <div class="source-content">
         <div class="source-image">
             <a href="https://drive.google.com/file/d/1VByg-T7Q0gUY4p65OsWt7GShFR67az7O/view?usp=drive_link" target="_blank" rel="noopener noreferrer">
-                <img src="/images/25-Exposicion-Catecismo_Cover-01-min-1325x2048-1.webp" alt="Portada del libro Una Exposición Bíblica del Catecismo Bautista" loading="lazy">
+                <img src="{{ root }}images/25-Exposicion-Catecismo_Cover-01-min-1325x2048-1.webp" alt="Portada del libro Una Exposición Bíblica del Catecismo Bautista" loading="lazy">
             </a>
         </div>
         <div class="source-text">
@@ -60,7 +60,7 @@
     <ol class="question-list">
         {% for q in questions %}
         <li class="question-item" data-number="{{ q.number }}">
-            <a href="/pregunta/{{ q.number }}.html" class="question-link">
+            <a href="{{ root }}pregunta/{{ q.number }}.html" class="question-link">
                 <span class="question-number">{{ q.number }}</span>
                 <span class="question-text">
                     <span class="q-title">{{ q.question }}</span>
@@ -75,7 +75,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/js/unified-search.js"></script>
+<script src="{{ root }}js/unified-search.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     var filter = document.getElementById('toc-filter');

@@ -50,7 +50,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="{{ root }}css/styles.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128214;</text></svg>">
     <script>
         // Prevent flash of wrong theme
@@ -64,14 +64,14 @@
 <body>
     <header class="site-header">
         <nav class="nav-container">
-            <a href="/" class="site-logo">
+            <a href="{{ root }}" class="site-logo">
                 <span class="logo-icon">&#128214;</span>
                 <span class="logo-text">Catecismo Bautista</span>
             </a>
             <div class="nav-links">
-                <a href="/" class="nav-link">Inicio</a>
-                <a href="/buscar.html" class="nav-link">Buscar</a>
-                <a href="/estadisticas.html" class="nav-link">Estadisticas</a>
+                <a href="{{ root }}" class="nav-link">Inicio</a>
+                <a href="{{ root }}buscar.html" class="nav-link">Buscar</a>
+                <a href="{{ root }}estadisticas.html" class="nav-link">Estadisticas</a>
                 <button id="theme-toggle" class="theme-toggle" aria-label="Cambiar tema">
                     <span class="theme-icon-light">&#9728;</span>
                     <span class="theme-icon-dark">&#9790;</span>
@@ -88,9 +88,9 @@
         <div class="footer-content">
             <p>El Catecismo Bautista (1693) con la Exposición de Benjamin Beddome (1717-1795)</p>
             <p class="footer-links">
-                <a href="/">Inicio</a> &middot;
-                <a href="/buscar.html">Buscar</a> &middot;
-                <a href="/estadisticas.html">Estadisticas</a> &middot;
+                <a href="{{ root }}">Inicio</a> &middot;
+                <a href="{{ root }}buscar.html">Buscar</a> &middot;
+                <a href="{{ root }}estadisticas.html">Estadisticas</a> &middot;
                 <a href="https://github.com/legadobautistaconfesional/CatecismoBautista" target="_blank" rel="noopener">GitHub</a>
             </p>
         </div>
@@ -107,7 +107,7 @@
         </div>
     </div>
 
-    <script src="/js/main.js"></script>
+    <script src="{{ root }}js/main.js"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
